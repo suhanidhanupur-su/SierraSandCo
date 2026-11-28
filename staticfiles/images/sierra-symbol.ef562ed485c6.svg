@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 170" width="200" height="170">
+  <defs>
+    <linearGradient id="sierraSunGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF4500" />
+      <stop offset="45%" stop-color="#FF7A00" />
+      <stop offset="100%" stop-color="#FFAA00" />
+    </linearGradient>
+    <linearGradient id="sierraNavyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F2B48" />
+      <stop offset="100%" stop-color="#07192C" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sun Arc / Sand Dune Curve -->
+  <path d="M 32 124 A 72 72 0 1 1 158 92" 
+        fill="none" 
+        stroke="url(#sierraSunGrad)" 
+        stroke-width="16" 
+        stroke-linecap="round" />
+
+  <!-- Geometric Mountain Peaks (Deep Corporate Navy) -->
+  <!-- Left to Right Base and Peaks Outline -->
+  <path d="M 18 136 
+           L 62 86 
+           L 106 36 
+           L 150 94 
+           L 182 136 
+           L 154 136 
+           L 132 108 
+           L 106 74 
+           L 84 98 
+           L 62 122 
+           L 48 136 Z" 
+        fill="url(#sierraNavyGrad)" />
+
+  <!-- Mountain Peak Lines & Angular Geometry -->
+  <polyline points="18,136 62,86 84,108 106,36 150,94 182,136" 
+            fill="none" 
+            stroke="url(#sierraNavyGrad)" 
+            stroke-width="14" 
+            stroke-linecap="round" 
+            stroke-linejoin="round" />
+
+  <!-- Right Geometric Facet Slash -->
+  <line x1="144" y1="96" x2="174" y2="136" 
+        stroke="url(#sierraNavyGrad)" 
+        stroke-width="10" 
+        stroke-linecap="round" />
+
+  <!-- Golden Mountain Crest Accent -->
+  <polyline points="96,48 106,36 116,50" 
+            fill="none" 
+            stroke="#FFAA00" 
+            stroke-width="4.5" 
+            stroke-linecap="round" 
+            stroke-linejoin="round" />
+</svg>

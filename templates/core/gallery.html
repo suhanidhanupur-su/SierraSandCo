@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Gallery | Sierra Sand Co.{% endblock %}
+
+{% block content %}
+<section class="about-page">
+    <section class="about-section">
+        <div class="container">
+            <div class="section-heading text-center">
+                <span class="eyebrow">Visual Collection</span>
+                <h2>Product and materials overview.</h2>
+            </div>
+
+            {% if gallery_images %}
+                <div class="gallery-grid">
+                    {% for gallery_image in gallery_images %}
+                        <article class="gallery-card">
+                            <div class="gallery-image-wrap">
+                                {% if gallery_image.image and gallery_image.image.url %}
+                                    <img src="{{ gallery_image.image.url }}" alt="{{ gallery_image.alt_text|default:gallery_image.title }}" class="gallery-image" loading="lazy" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+                                    <div class="product-placeholder" style="display: none;" aria-label="No image available">
+                                        <span>{{ gallery_image.title }}</span>
+                                    </div>
+                                {% else %}
+                                    <div class="product-placeholder" aria-label="No image available">
+                                        <span>{{ gallery_image.title }}</span>
+                                    </div>
+                                {% endif %}
+                                <span class="gallery-overlay"></span>
+                            </div>
+                            <div class="gallery-card-body">
+                                {% if gallery_image.category %}<span class="gallery-category">{{ gallery_image.category }}</span>{% endif %}
+                                <h3>{{ gallery_image.title }}</h3>
+                                {% if gallery_image.description %}<p>{{ gallery_image.description }}</p>{% endif %}
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state text-center gallery-empty-state">
+                    <h3>Gallery images coming soon.</h3>
+                    <p>Our visual collection will be updated with product and materials imagery.</p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="about-section" style="padding-top: 0;">
+        <div class="container">
+            <div class="cta-panel text-center">
+                <p class="eyebrow">Need product support?</p>
+                <h2>Looking for the right silica sand solution?</h2>
+                <a href="{% url 'quote' %}" class="btn btn-primary hero-btn">Request a Quote</a>
+            </div>
+        </div>
+    </section>
+</section>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}Our Products | Sierra Sand Co.{% endblock %}
+
+{% block content %}
+<section class="products-page">
+    <section class="products-section">
+        <div class="container">
+            <div class="product-filter-panel">
+                <form method="get" action="{% url 'product_list' %}" class="product-filter-form">
+                    <div class="filter-search-wrap">
+                        <label for="product-search" class="sr-only">Search products</label>
+                        <input
+                            id="product-search"
+                            type="text"
+                            name="q"
+                            value="{{ search_query }}"
+                            placeholder="Search products..."
+                            class="product-filter-input"
+                        >
+                    </div>
+
+                    <div class="filter-select-wrap">
+                        <label for="category-filter" class="sr-only">Filter by category</label>
+                        <select id="category-filter" name="category" class="product-filter-select">
+                            <option value="">All Categories</option>
+                            {% for category in categories %}
+                                <option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-select-wrap">
+                        <label for="grade-filter" class="sr-only">Filter by grade</label>
+                        <select id="grade-filter" name="grade" class="product-filter-select">
+                            <option value="">All Grades</option>
+                            {% for grade in grades %}
+                                <option value="{{ grade }}" {% if selected_grade == grade %}selected{% endif %}>{{ grade }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-primary">Search / Filter</button>
+                        <a href="{% url 'product_list' %}" class="btn btn-secondary">Clear Filters</a>
+                    </div>
+                </form>
+            </div>
+
+            {% if products %}
+                <div class="results-summary">Showing {{ products.count }} products</div>
+
+                <div class="row g-4 g-lg-4">
+                    {% for product in products %}
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <article class="product-card">
+                                <div class="product-image-wrap">
+                                    <form method="post" action="{% if product.id in wishlist_product_ids %}{% url 'remove_from_wishlist' product.id %}{% else %}{% url 'add_to_wishlist' product.id %}{% endif %}" class="wishlist-card-form">
+                                        {% csrf_token %}
+                                        <button type="submit" class="wishlist-heart-button{% if product.id in wishlist_product_ids %} is-active{% endif %}" aria-label="{% if product.id in wishlist_product_ids %}Remove {{ product.name }} from wishlist{% else %}Add {{ product.name }} to wishlist{% endif %}" title="{% if product.id in wishlist_product_ids %}Remove from wishlist{% else %}Add to wishlist{% endif %}">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                    {% if product.primary_image and product.primary_image.image and product.primary_image.image.url %}
+                                        <img src="{{ product.primary_image.image.url }}" alt="{{ product.primary_image.alt_text|default:product.name }}" class="product-image" loading="lazy" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+                                        <div class="product-placeholder" style="display: none;" aria-label="No product image available">
+                                            <span>Product Image</span>
+                                        </div>
+                                    {% else %}
+                                        <div class="product-placeholder" aria-label="No product image available">
+                                            <span>Product Image</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="product-card-body">
+                                    <div class="product-meta">
+                                        <span class="product-category">{{ product.category.name }}</span>
+                                        {% if product.grade %}
+                                            <span class="product-grade">{{ product.grade }}</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <h3>{{ product.name }}</h3>
+                                    {% if product.price is not None %}
+                                        <p class="product-price">INR {{ product.price|floatformat:2 }}</p>
+                                    {% else %}
+                                        <p class="product-price">Price available on request</p>
+                                    {% endif %}
+                                    <p>{{ product.short_description|default:product.description|striptags|truncatechars:140 }}</p>
+
+                                    <a href="{% url 'product_detail' product.slug %}" class="btn btn-primary product-btn">View Details</a>
+                                </div>
+                            </article>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state text-center">
+                    <h3>No products match your search.</h3>
+                    <p>Please try different search terms or clear your filters to view the full product range.</p>
+                    <div class="mt-3">
+                        <a href="{% url 'product_list' %}" class="btn btn-primary">Clear Filters</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</section>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Submitted | Sierra Sand Co.{% endblock %}
+
+{% block content %}
+<section class="orders-page">
+    <div class="container orders-page-container">
+        <div class="order-confirmation-panel">
+            <p class="section-kicker">{% if order.payment.payment_status == 'Paid' %}Payment Confirmed{% else %}Order Status{% endif %}</p>
+            <h2>Thank you, {{ order.full_name }}.</h2>
+            {% if order.payment.payment_status == 'Paid' %}
+                <p class="order-confirmation-lead">Your payment has been verified and your order is confirmed. Our team will contact you regarding delivery and fulfillment.</p>
+            {% elif order.payment_method == 'cod' %}
+                <p class="order-confirmation-lead">Your order request has been submitted. Our team will contact you with B2B pricing and next steps.</p>
+            {% else %}
+                <p class="order-confirmation-lead">Your order has been recorded and is awaiting payment.</p>
+            {% endif %}
+
+            {% if not pricing_available %}
+                <div class="pricing-request-box">
+                    <strong>Online payment is currently unavailable for this order.</strong>
+                    <p>Please contact us for pricing. Payment details will be added after commercial pricing is confirmed.</p>
+                </div>
+            {% elif not payment_ready and order.payment_method == 'online' and order.payment.payment_status != 'Paid' %}
+                <div class="pricing-request-box">
+                    <strong>Online payment is currently pending or gateway is unavailable.</strong>
+                    <p>If you have already completed payment, please check your orders page or contact our team.</p>
+                </div>
+            {% endif %}
+
+            <div class="order-summary-grid">
+                <div><span>Order number</span><strong>#{{ order.id }}</strong></div>
+                <div><span>Order date</span><strong>{{ order.created_at|date:'d M Y, H:i' }}</strong></div>
+                <div><span>Status</span><strong>{{ order.get_status_display }}</strong></div>
+                <div><span>Payment Method</span><strong>{{ order.get_payment_method_display }}</strong></div>
+                <div><span>Payment Status</span><strong>{{ order.payment.get_payment_status_display }}</strong></div>
+                {% if order_total %}<div><span>Order Total</span><strong>INR {{ order_total|floatformat:2 }}</strong></div>{% endif %}
+            </div>
+
+            <div class="order-item-list">
+                <h2>Ordered products</h2>
+                {% for item in order.items.all %}
+                    <div class="order-line-item">
+                        <span>{{ item.product.name }}{% if item.unit_price is not None %}<small>INR {{ item.unit_price|floatformat:2 }} each</small>{% endif %}</span>
+                        <strong>Qty {{ item.quantity }}{% if item.unit_price is not None %}<br>INR {{ item.unit_price|floatformat:2 }}{% endif %}</strong>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="order-confirmation-actions">
+                <a href="{% url 'order_list' %}" class="btn btn-primary">View My Orders</a>
+                <a href="{% url 'product_list' %}" class="btn btn-secondary">Continue Shopping</a>
+                {% if payment_ready and order.payment.payment_status != 'Paid' %}
+                    <button type="button" id="razorpay-pay-button" class="btn btn-primary">Complete Payment with Razorpay</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% if payment_ready and order.payment.payment_status != 'Paid' %}
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+        const payButton = document.getElementById('razorpay-pay-button');
+        if (payButton) {
+            payButton.addEventListener('click', async () => {
+                payButton.disabled = true;
+                payButton.textContent = 'Connecting to Razorpay...';
+                try {
+                    const response = await fetch("{% url 'create_razorpay_order' order.id %}", {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': '{{ csrf_token }}',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    const data = await response.json();
+                    if (!data.success) {
+                        alert(data.message || 'Unable to open payment gateway. Please try again.');
+                        payButton.disabled = false;
+                        payButton.textContent = 'Complete Payment with Razorpay';
+                        return;
+                    }
+
+                    const razorpay = new Razorpay({
+                        key: data.key_id,
+                        order_id: data.razorpay_order_id,
+                        currency: data.currency,
+                        amount: data.amount,
+                        name: 'Sierra Sand Co.',
+                        description: 'Order #{{ order.id }}',
+                        image: '/static/images/sierra-logo.png',
+                        theme: { color: '#EA580C' },
+                        handler: async (paymentResponse) => {
+                            payButton.textContent = 'Verifying Payment...';
+                            const verificationResponse = await fetch("{% url 'verify_payment' order.id %}", {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRFToken': '{{ csrf_token }}',
+                                    'Content-Type': 'application/x-www-form-urlencoded',
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                },
+                                body: new URLSearchParams(paymentResponse)
+                            });
+                            const verification = await verificationResponse.json();
+                            window.location.href = verification.success
+                                ? verification.redirect_url
+                                : "{% url 'order_success' order.id %}";
+                        },
+                        modal: {
+                            ondismiss: () => {
+                                payButton.disabled = false;
+                                payButton.textContent = 'Complete Payment with Razorpay';
+                            }
+                        }
+                    });
+                    razorpay.open();
+                } catch (err) {
+                    alert('Network error while opening payment. Please retry.');
+                    payButton.disabled = false;
+                    payButton.textContent = 'Complete Payment with Razorpay';
+                }
+            });
+        }
+    </script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="favSun" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF4500" />
+      <stop offset="100%" stop-color="#FFAA00" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0A192F" />
+  <g transform="translate(4, 6) scale(0.28)">
+    <path d="M 32 124 A 72 72 0 1 1 158 92" fill="none" stroke="url(#favSun)" stroke-width="18" stroke-linecap="round" />
+    <polyline points="18,136 62,86 84,108 106,36 150,94 182,136" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+    <line x1="144" y1="96" x2="174" y2="136" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" />
+    <polyline points="96,48 106,36 116,50" fill="none" stroke="#FFAA00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

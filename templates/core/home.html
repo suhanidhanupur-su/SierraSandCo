@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sierra Sand Co. | Pure Sand. Stronger Tomorrow.{% endblock %}
+
+{% block content %}
+<section class="vs-hero">
+    <div class="vs-hero-media" aria-hidden="true"></div>
+    <div class="container vs-hero-inner">
+        <div class="vs-hero-copy">
+            <p class="vs-kicker">Premium silica sand supplier</p>
+            <h1>Pure. Natural.<br><em>Reliable.</em></h1>
+            <p class="vs-hero-lead">High-quality silica sand for a stronger and brighter future.</p>
+            <div class="vs-actions">
+                <a href="{% url 'product_list' %}" class="btn btn-primary">Explore Our Products <span aria-hidden="true">&#8594;</span></a>
+                <a href="{% url 'quote' %}" class="btn btn-light-outline">Request a Quote <span aria-hidden="true">&#8594;</span></a>
+            </div>
+            <div class="vs-trust-list">
+                <span><i aria-hidden="true">01</i> Premium Quality</span>
+                <span><i aria-hidden="true">02</i> Reliable Supply</span>
+                <span><i aria-hidden="true">03</i> Consistent Material</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="vs-about section-space">
+    <div class="container">
+        <div class="vs-about-grid">
+            <div class="vs-image-frame"><img src="{% static 'images/about-silica-sand.jpg' %}" alt="Sierra Sand Co. silica sand grades"></div>
+            <div class="vs-about-copy">
+                <p class="vs-kicker">About Sierra Sand Co.</p>
+                <h2>Your trusted partner in silica sand supply.</h2>
+                <p>At Sierra Sand Co., we are committed to delivering high-quality silica sand with consistency, reliability, and professionalism.</p>
+                <a href="{% url 'about' %}" class="vs-arrow-link">Learn More <span aria-hidden="true">&#8594;</span></a>
+            </div>
+            <div class="vs-feature-list">
+                <div><span class="vs-feature-icon" aria-hidden="true">&#9733;</span><div><h3>Superior Quality</h3><p>Material focus for high-precision industrial requirements.</p></div></div>
+                <div><span class="vs-feature-icon" aria-hidden="true">&#128666;</span><div><h3>On-Time Delivery</h3><p>Reliable logistics and predictable turnaround schedules.</p></div></div>
+                <div><span class="vs-feature-icon" aria-hidden="true">&#9881;</span><div><h3>Industry-Focused Solutions</h3><p>Customized mesh grades tailored to application needs.</p></div></div>
+                <div><span class="vs-feature-icon" aria-hidden="true">&#129309;</span><div><h3>Customer Satisfaction</h3><p>Dedicated sourcing support and technical guidance.</p></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="vs-products section-space">
+    <div class="container">
+        <div class="vs-section-head"><div><p class="vs-kicker">Our products</p><h2>Premium silica sand grades</h2></div><a href="{% url 'product_list' %}" class="vs-arrow-link">View All Products <span aria-hidden="true">&#8594;</span></a></div>
+        <div class="vs-product-grid">
+            {% for product in home_products %}
+                <article class="vs-product-card">
+                    <a href="{% url 'product_detail' product.slug %}" class="vs-product-image">
+                        {% with image=product.primary_image|default:product.images.first %}{% if image and image.image and image.image.url %}<img src="{{ image.image.url }}" alt="{{ image.alt_text|default:product.name }}" loading="lazy" onerror="this.src='{% static 'images/silica-sand.jpeg' %}';">{% else %}<img src="{% static 'images/silica-sand.jpeg' %}" alt="Silica sand material">{% endif %}{% endwith %}
+                        <span class="vs-product-index">0{{ forloop.counter }}</span>
+                    </a>
+
+                    <div class="vs-product-body">
+                        <p class="vs-product-meta">{{ product.category.name }}{% if product.grade %} <span>/ {{ product.grade }}</span>{% endif %}</p>
+                        <h3><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h3>
+                        <p class="vs-product-description">{{ product.short_description|default:product.description|striptags|truncatechars:110 }}</p>
+                        {% if product.price is not None %}<p class="vs-product-price">INR {{ product.price|floatformat:2 }}</p>{% endif %}
+                        <div class="vs-product-actions"><a href="{% url 'product_detail' product.slug %}" class="vs-arrow-link">View Details <span aria-hidden="true">&#8594;</span></a><form method="post" action="{% url 'add_to_cart' product.id %}"><input type="hidden" name="quantity" value="1">{% csrf_token %}<button type="submit" aria-label="Add {{ product.name }} to cart" title="Add to cart">&#43;</button></form></div>
+                    </div>
+                </article>
+            {% empty %}<p class="vs-empty">Product grades will be available here as they are added.</p>{% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="vs-industries section-space">
+    <div class="container">
+        <div class="vs-section-head"><div><p class="vs-kicker">Where we serve</p><h2>Supporting diverse industries</h2></div><a href="{% url 'industries' %}" class="vs-arrow-link">Explore Industries <span aria-hidden="true">&#8594;</span></a></div>
+        <div class="vs-industry-grid">
+            <article><span>01</span><h3>Foundries &amp; Castings</h3><p>Material support aligned with metal casting requirements.</p></article>
+            <article><span>02</span><h3>Glass Manufacturing</h3><p>Silica sand support for glass operations.</p></article>
+            <article><span>03</span><h3>Construction &amp; Masonry</h3><p>Sand solutions for practical construction needs.</p></article>
+            <article><span>04</span><h3>Water Filtration</h3><p>Granular support for filtration-related applications.</p></article>
+            <article><span>05</span><h3>Ceramics</h3><p>Resource support for ceramic industry requirements.</p></article>
+        </div>
+    </div>
+</section>
+
+<section class="vs-quality section-space"><div class="container"><div class="vs-quality-grid"><div><p class="vs-kicker">Why Sierra Sand Co.</p><h2>Quality, consistency<br>and reliability.</h2><p>We keep our focus on material suitability, dependable service, and the practical needs of industrial customers.</p></div><div class="vs-quality-points"><div><span>01</span><h3>Consistent Quality</h3><p>Material relevance for your process.</p></div><div><span>02</span><h3>Reliable Supply</h3><p>Support for ongoing requirements.</p></div><div><span>03</span><h3>Customer Focused</h3><p>Clear, practical coordination.</p></div><div><span>04</span><h3>Sustainable Practices</h3><p>Responsible attention to supply.</p></div></div></div></div></section>
+
+<section class="vs-cta"><div class="container"><div class="vs-cta-inner"><p class="vs-kicker">Start a conversation</p><h2>Ready to work together?</h2><p>Get in touch with us for product details, quotes or enquiries.</p><div class="vs-actions"><a href="{% url 'quote' %}" class="btn btn-primary">Request a Quote <span aria-hidden="true">&#8594;</span></a><a href="{% url 'contact' %}" class="btn btn-secondary">Contact Us <span aria-hidden="true">&#8594;</span></a></div></div></div></section>
+
+<section class="vs-focus section-space"><div class="container"><div class="vs-section-head"><div><p class="vs-kicker">A closer look</p><h2>Our work in focus</h2></div><a href="{% url 'gallery' %}" class="vs-arrow-link">View Gallery <span aria-hidden="true">&#8594;</span></a></div><div class="vs-focus-grid"><div class="vs-focus-card"><img src="{% static 'images/silica-sand.jpeg' %}" alt="Silica sand material"></div><div class="vs-focus-card"><img src="{% static 'images/BANNERRR.png' %}" alt="Sierra Sand Co. industrial sand banner"></div><div class="vs-focus-card"><img src="{% static 'images/sierra-logo.svg' %}" alt="Sierra Sand Co."></div>{% if focus_gallery_image and focus_gallery_image.image and focus_gallery_image.image.url %}<div class="vs-focus-card"><img src="{{ focus_gallery_image.image.url }}" alt="{{ focus_gallery_image.alt_text|default:focus_gallery_image.title }}"></div>{% endif %}</div></div></section>
+{% endblock %}

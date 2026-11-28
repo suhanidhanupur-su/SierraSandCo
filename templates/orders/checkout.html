@@ -1,0 +1,283 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout | Sierra Sand Co.{% endblock %}
+
+{% block content %}
+<section class="orders-page">
+    <div class="container orders-page-container">
+        <div class="orders-page-heading">
+            <p class="section-kicker">Order enquiry</p>
+            <h2>Checkout</h2>
+            <p>Share your delivery details and our team will follow up with B2B pricing and availability.</p>
+        </div>
+
+        <div class="row g-4 g-lg-5 align-items-start">
+            <div class="col-12 col-lg-7">
+                <div class="order-panel">
+                    <div class="order-panel-heading">
+                        <h2>Delivery details</h2>
+                        <p>All fields are required unless marked optional.</p>
+                    </div>
+
+                    <form method="post" class="order-form" novalidate>
+                        {% csrf_token %}
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                        {% endif %}
+
+                        <div class="row g-3">
+                            {% for field in form %}
+                                {% if field.name != 'payment_method' %}
+                                    <div class="{% if field.name == 'address' or field.name == 'notes' %}col-12{% else %}col-12 col-md-6{% endif %}">
+                                        <label class="order-form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span aria-hidden="true">*</span>{% endif %}</label>
+                                        {{ field }}
+                                        {% if field.errors %}<div class="order-form-error">{{ field.errors }}</div>{% endif %}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        <fieldset class="payment-method-fieldset">
+                            <legend class="order-form-label">Payment Method</legend>
+                            <div class="payment-method-options">
+                                <label class="payment-method-card" for="id_payment_method_cod">
+                                    <input type="radio" name="payment_method" value="cod" id="id_payment_method_cod"{% if form.payment_method.value == 'cod' or not form.payment_method.value %} checked{% endif %}>
+                                    <span class="payment-method-card-content">
+                                        <strong>Cash on Delivery</strong>
+                                        <small>Pay when your order is delivered.</small>
+                                    </span>
+                                </label>
+                                <label class="payment-method-card" for="id_payment_method_online">
+                                    <input type="radio" name="payment_method" value="online" id="id_payment_method_online"{% if form.payment_method.value == 'online' %} checked{% endif %}>
+                                    <span class="payment-method-card-content">
+                                        <strong>Online Payment</strong>
+                                        <small>Secure payment via Razorpay.</small>
+                                    </span>
+                                </label>
+                            </div>
+                            {% if not payment_available %}
+                                <p class="payment-method-unavailable">Online payment is currently unavailable for this order because pricing has not been configured.</p>
+                            {% endif %}
+                            {% if form.payment_method.errors %}<div class="order-form-error">{{ form.payment_method.errors }}</div>{% endif %}
+                        </fieldset>
+
+                        <div id="checkout-notification" class="alert d-none mt-3" role="alert"></div>
+
+                        <button type="submit" class="btn btn-primary order-submit-btn" id="checkout-submit-button">Place Order</button>
+                    </form>
+
+                    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+                    <script>
+                        (function() {
+                            const orderForm = document.querySelector('form.order-form');
+                            const paymentMethodInputs = document.querySelectorAll('input[name="payment_method"]');
+                            const checkoutSubmitButton = document.getElementById('checkout-submit-button');
+                            const notificationBox = document.getElementById('checkout-notification');
+
+                            function showNotification(msg, type) {
+                                if (!notificationBox) return;
+                                notificationBox.className = 'alert alert-' + (type || 'danger') + ' mt-3';
+                                notificationBox.textContent = msg;
+                                notificationBox.classList.remove('d-none');
+                                notificationBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                            }
+
+                            function hideNotification() {
+                                if (!notificationBox) return;
+                                notificationBox.classList.add('d-none');
+                                notificationBox.textContent = '';
+                            }
+
+                            function updateButtonLabel() {
+                                const selectedMethod = document.querySelector('input[name="payment_method"]:checked');
+                                if (selectedMethod && selectedMethod.value === 'online') {
+                                    checkoutSubmitButton.textContent = 'Pay Online';
+                                } else {
+                                    checkoutSubmitButton.textContent = 'Place Order';
+                                }
+                            }
+
+                            paymentMethodInputs.forEach((input) => {
+                                input.addEventListener('change', () => {
+                                    hideNotification();
+                                    updateButtonLabel();
+                                });
+                            });
+                            updateButtonLabel();
+
+                            if (orderForm) {
+                                orderForm.addEventListener('submit', async function (event) {
+                                    const selectedMethod = document.querySelector('input[name="payment_method"]:checked')?.value || 'cod';
+
+                                    // For COD: allow standard form submission
+                                    if (selectedMethod === 'cod') {
+                                        return true;
+                                    }
+
+                                    // For Online Payment: intercept and launch Razorpay checkout
+                                    event.preventDefault();
+                                    hideNotification();
+
+                                    // Clear existing inline errors
+                                    document.querySelectorAll('.order-form-error').forEach(el => el.remove());
+
+                                    // Validate Razorpay SDK loaded
+                                    if (typeof Razorpay === 'undefined') {
+                                        showNotification('Payment gateway is loading. Please check your internet connection or choose Cash on Delivery.', 'warning');
+                                        return;
+                                    }
+
+                                    const originalBtnText = checkoutSubmitButton.textContent;
+                                    checkoutSubmitButton.disabled = true;
+                                    checkoutSubmitButton.textContent = 'Initiating Secure Payment...';
+
+                                    const formData = new FormData(orderForm);
+
+                                    try {
+                                        const response = await fetch(orderForm.action || window.location.href, {
+                                            method: 'POST',
+                                            headers: {
+                                                'X-Requested-With': 'XMLHttpRequest',
+                                                'Accept': 'application/json'
+                                            },
+                                            body: formData
+                                        });
+
+                                        const data = await response.json();
+
+                                        if (!data.success) {
+                                            checkoutSubmitButton.disabled = false;
+                                            checkoutSubmitButton.textContent = originalBtnText;
+
+                                            if (data.redirect_url) {
+                                                window.location.href = data.redirect_url;
+                                                return;
+                                            }
+
+                                            if (data.errors) {
+                                                let firstError = '';
+                                                for (const [field, errors] of Object.entries(data.errors)) {
+                                                    const errorMsg = Array.isArray(errors) ? errors[0] : errors;
+                                                    if (!firstError) firstError = errorMsg;
+                                                    const fieldInput = orderForm.querySelector(`[name="${field}"]`);
+                                                    if (fieldInput) {
+                                                        const errorDiv = document.createElement('div');
+                                                        errorDiv.className = 'order-form-error';
+                                                        errorDiv.textContent = errorMsg;
+                                                        fieldInput.parentElement.appendChild(errorDiv);
+                                                    }
+                                                }
+                                                showNotification(firstError || 'Please fill in all required delivery details.', 'danger');
+                                            } else if (data.message) {
+                                                showNotification(data.message, 'danger');
+                                            } else {
+                                                showNotification('Unable to initiate online payment. Please select Cash on Delivery or contact us.', 'danger');
+                                            }
+                                            return;
+                                        }
+
+                                        // Launch Razorpay directly in active user click flow
+                                        const rzpOptions = {
+                                            key: data.key_id,
+                                            amount: data.amount,
+                                            currency: data.currency || 'INR',
+                                            name: 'Sierra Sand Co.',
+                                            description: data.description || ('Order #' + data.order_id),
+                                            image: '/static/images/sierra-logo.png',
+                                            order_id: data.razorpay_order_id,
+                                            prefill: data.prefill || {},
+                                            theme: {
+                                                color: '#EA580C'
+                                            },
+                                            handler: async function (paymentResponse) {
+                                                checkoutSubmitButton.textContent = 'Verifying Payment...';
+                                                try {
+                                                    const verifyResponse = await fetch(`/payments/orders/${data.order_id}/razorpay/verify/`, {
+                                                        method: 'POST',
+                                                        headers: {
+                                                            'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+                                                            'Content-Type': 'application/x-www-form-urlencoded',
+                                                            'X-Requested-With': 'XMLHttpRequest'
+                                                        },
+                                                        body: new URLSearchParams(paymentResponse)
+                                                    });
+
+                                                    const verifyData = await verifyResponse.json();
+                                                    if (verifyData.success) {
+                                                        window.location.href = verifyData.redirect_url;
+                                                    } else {
+                                                        checkoutSubmitButton.disabled = false;
+                                                        checkoutSubmitButton.textContent = originalBtnText;
+                                                        showNotification(verifyData.message || 'Payment verification could not be completed. Please contact support.', 'danger');
+                                                    }
+                                                } catch (verifyErr) {
+                                                    checkoutSubmitButton.disabled = false;
+                                                    checkoutSubmitButton.textContent = originalBtnText;
+                                                    showNotification('Network error while verifying payment. Please do not pay again. Refreshing page...', 'danger');
+                                                }
+                                            },
+                                            modal: {
+                                                ondismiss: function () {
+                                                    checkoutSubmitButton.disabled = false;
+                                                    checkoutSubmitButton.textContent = originalBtnText;
+                                                    showNotification('Payment was cancelled. Your cart items are preserved. You can retry payment or select Cash on Delivery.', 'warning');
+                                                }
+                                            }
+                                        };
+
+                                        const rzp = new Razorpay(rzpOptions);
+                                        rzp.on('payment.failed', function (resp) {
+                                            checkoutSubmitButton.disabled = false;
+                                            checkoutSubmitButton.textContent = originalBtnText;
+                                            const errorDesc = resp.error ? resp.error.description : 'Payment failed';
+                                            showNotification('Payment failed: ' + errorDesc + '. Your cart items are preserved. You can retry or choose Cash on Delivery.', 'danger');
+                                        });
+
+                                        rzp.open();
+
+                                    } catch (err) {
+                                        checkoutSubmitButton.disabled = false;
+                                        checkoutSubmitButton.textContent = originalBtnText;
+                                        showNotification('Unable to start payment. Please check your connection or choose Cash on Delivery.', 'danger');
+                                    }
+                                });
+                            }
+                        })();
+                    </script>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <aside class="order-panel checkout-summary-panel">
+                    <div class="order-panel-heading">
+                        <span class="order-panel-kicker">Your selection</span>
+                        <h2>{{ cart_count }} item{{ cart_count|pluralize }}</h2>
+                    </div>
+
+                    <div class="checkout-items">
+                        {% for item in cart_items %}
+                            <div class="checkout-item">
+                                <div>
+                                    <h3>{{ item.product.name }}</h3>
+                                    <p>{{ item.product.category.name }}{% if item.product.grade %} · {{ item.product.grade }}{% endif %}</p>
+                                </div>
+                                <span class="checkout-quantity">Qty {{ item.quantity }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="pricing-request-box">
+                        {% if cart_total %}
+                            <strong>Order Total: INR {{ cart_total|floatformat:2 }}</strong>
+                            <p>Calculated from the current product prices.</p>
+                        {% else %}
+                            <strong>Pricing available on request</strong>
+                            <p>Our team will confirm pricing, availability and delivery details after reviewing your request.</p>
+                        {% endif %}
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
